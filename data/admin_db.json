@@ -1,0 +1,405 @@
+{
+  "users": [
+    {
+      "id": "usr_superadmin",
+      "username": "admin",
+      "role": "super_admin",
+      "status": "active",
+      "dailyTokenLimit": 50000,
+      "monthlyTokenLimit": 100000000,
+      "dailyRequestLimit": 10000,
+      "monthlyRequestLimit": 200000,
+      "usage": {
+        "totalTokens": 12450,
+        "totalRequests": 38,
+        "tokensToday": 1250,
+        "requestsToday": 4,
+        "tokensThisMonth": 12450,
+        "requestsThisMonth": 38,
+        "lastActive": "2026-08-24T20:17:33.896Z"
+      },
+      "createdAt": "2026-08-24T20:13:37.597Z",
+      "lastLogin": "2026-08-24T20:17:33.896Z",
+      "notes": "Initial Platform Super Administrator",
+      "passwordHash": "0a8fdc62bd1688660c94e49645bed5e3c0570df07ade3cdc3767f0c73af5a5bbbbd6b20c4132a8ab9d56b4523e6a93d90f120e4eaf8ffc312ed8a91eef44f2db",
+      "salt": "d1c4f8dc5e9fe9a8757947fe90239687"
+    }
+  ],
+  "sessions": [
+    {
+      "token": "tok_efb488b196b9e842deda992282a4c2b4364df10d31709736946b460308144ba7",
+      "user": {
+        "id": "usr_superadmin",
+        "username": "admin",
+        "role": "super_admin",
+        "status": "active",
+        "dailyTokenLimit": 5000000,
+        "monthlyTokenLimit": 100000000,
+        "dailyRequestLimit": 10000,
+        "monthlyRequestLimit": 200000,
+        "usage": {
+          "totalTokens": 12450,
+          "totalRequests": 38,
+          "tokensToday": 1250,
+          "requestsToday": 4,
+          "tokensThisMonth": 12450,
+          "requestsThisMonth": 38,
+          "lastActive": "2026-08-24T20:17:33.896Z"
+        },
+        "createdAt": "2026-08-24T20:13:37.597Z",
+        "lastLogin": "2026-08-24T20:17:33.896Z",
+        "notes": "Initial Platform Super Administrator"
+      },
+      "expiresAt": "2026-08-31T20:17:33.896Z"
+    }
+  ],
+  "models": [
+    {
+      "id": "gemini-2.0-flash",
+      "name": "Gemini 2.0 Flash",
+      "provider": "gemini",
+      "description": "Ultra fast frontier intelligence & multimodal code execution",
+      "enabled": false,
+      "isPublic": true,
+      "allowedRoles": [
+        "super_admin",
+        "admin",
+        "moderator",
+        "analyst",
+        "user"
+      ],
+      "contextWindow": 1048576,
+      "rateLimitPerMin": 60,
+      "dailyTokenLimit": 500000,
+      "maskedApiKey": "••••••••",
+      "createdAt": "2026-08-24T20:13:37.588Z"
+    },
+    {
+      "id": "claude-3-7-sonnet-20250219",
+      "name": "Claude 3.7 Sonnet",
+      "provider": "anthropic",
+      "description": "Hybrid reasoning and state-of-the-art programming architecture",
+      "enabled": true,
+      "isPublic": true,
+      "allowedRoles": [
+        "super_admin",
+        "admin",
+        "moderator",
+        "analyst",
+        "user"
+      ],
+      "contextWindow": 200000,
+      "rateLimitPerMin": 30,
+      "dailyTokenLimit": 200000,
+      "maskedApiKey": "••••••••",
+      "createdAt": "2026-08-24T20:13:37.588Z"
+    },
+    {
+      "id": "deepseek-chat",
+      "name": "DeepSeek V3",
+      "provider": "deepseek",
+      "description": "Economical high-efficiency code generation engine",
+      "enabled": true,
+      "isPublic": true,
+      "allowedRoles": [
+        "super_admin",
+        "admin",
+        "moderator",
+        "analyst",
+        "user"
+      ],
+      "contextWindow": 64000,
+      "rateLimitPerMin": 60,
+      "dailyTokenLimit": 500000,
+      "maskedApiKey": "••••••••",
+      "createdAt": "2026-08-24T20:13:37.588Z"
+    },
+    {
+      "id": "Ox-Alpha",
+      "name": "Ox Alpha",
+      "provider": "openrouter",
+      "description": "Free Model!",
+      "enabled": false,
+      "isPublic": true,
+      "allowedRoles": [
+        "super_admin",
+        "admin",
+        "moderator",
+        "analyst",
+        "user"
+      ],
+      "contextWindow": 128000,
+      "rateLimitPerMin": 60,
+      "dailyTokenLimit": 500000,
+      "apiKey": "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",
+      "maskedApiKey": "sk-o••••••••9471",
+      "createdAt": "2026-08-24T20:35:50.915Z"
+    }
+  ],
+  "settings": {
+    "registrationEnabled": true,
+    "loginRequired": true,
+    "maintenanceMode": false,
+    "defaultModelId": "gemini-2.0-flash",
+    "announcementTitle": "Welcome to Antigravity IDE",
+    "announcementMessage": "Full system operational with real-time AI Agent & MCP Integration.",
+    "announcementType": "alert",
+    "announcementActive": false,
+    "maxUploadSizeMB": 10,
+    "limits": {
+      "globalDailyTokens": 10000,
+      "globalMonthlyTokens": 250000,
+      "globalDailyRequests": 30,
+      "defaultUserDailyTokens": 250,
+      "defaultUserMonthlyTokens": 5000000,
+      "defaultUserDailyRequests": 25,
+      "rateLimitPerMinPerUser": 1
+    }
+  },
+  "auditLogs": [
+    {
+      "id": "log_1787603956819",
+      "timestamp": "2026-08-24T20:39:16.819Z",
+      "actorId": "usr_superadmin",
+      "actorUsername": "admin",
+      "actorRole": "super_admin",
+      "action": "ADMIN_SAVE_MODEL",
+      "targetType": "model",
+      "targetId": "Ox-Alpha",
+      "details": "Saved model config for Ox Alpha"
+    },
+    {
+      "id": "log_1787603937144",
+      "timestamp": "2026-08-24T20:38:57.144Z",
+      "actorId": "usr_superadmin",
+      "actorUsername": "admin",
+      "actorRole": "super_admin",
+      "action": "ADMIN_DELETE_MODEL",
+      "targetType": "model",
+      "targetId": "ox-alpha",
+      "details": "Deleted model ox-alpha"
+    },
+    {
+      "id": "log_1787603910776",
+      "timestamp": "2026-08-24T20:38:30.776Z",
+      "actorId": "usr_superadmin",
+      "actorUsername": "admin",
+      "actorRole": "super_admin",
+      "action": "ADMIN_DELETE_MODEL",
+      "targetType": "model",
+      "targetId": "gpt-4o",
+      "details": "Deleted model gpt-4o"
+    },
+    {
+      "id": "log_1787603855314",
+      "timestamp": "2026-08-24T20:37:35.314Z",
+      "actorId": "usr_superadmin",
+      "actorUsername": "admin",
+      "actorRole": "super_admin",
+      "action": "ADMIN_SAVE_MODEL",
+      "targetType": "model",
+      "targetId": "gemini-2.0-flash",
+      "details": "Saved model config for Gemini 2.0 Flash"
+    },
+    {
+      "id": "log_1787603826579",
+      "timestamp": "2026-08-24T20:37:06.579Z",
+      "actorId": "usr_superadmin",
+      "actorUsername": "admin",
+      "actorRole": "super_admin",
+      "action": "ADMIN_UPDATE_SETTINGS",
+      "targetType": "settings",
+      "details": "Updated platform settings / limits"
+    },
+    {
+      "id": "log_1787603818042",
+      "timestamp": "2026-08-24T20:36:58.042Z",
+      "actorId": "usr_superadmin",
+      "actorUsername": "admin",
+      "actorRole": "super_admin",
+      "action": "ADMIN_SAVE_MODEL",
+      "targetType": "model",
+      "targetId": "deepseek-chat",
+      "details": "Saved model config for DeepSeek V3"
+    },
+    {
+      "id": "log_1787603814419",
+      "timestamp": "2026-08-24T20:36:54.419Z",
+      "actorId": "usr_superadmin",
+      "actorUsername": "admin",
+      "actorRole": "super_admin",
+      "action": "ADMIN_SAVE_MODEL",
+      "targetType": "model",
+      "targetId": "ox-alpha",
+      "details": "Saved model config for OX Alpha (Felo)"
+    },
+    {
+      "id": "log_1787603780154",
+      "timestamp": "2026-08-24T20:36:20.154Z",
+      "actorId": "usr_superadmin",
+      "actorUsername": "admin",
+      "actorRole": "super_admin",
+      "action": "ADMIN_SAVE_MODEL",
+      "targetType": "model",
+      "targetId": "deepseek-chat",
+      "details": "Saved model config for DeepSeek V3"
+    },
+    {
+      "id": "log_1787603750915",
+      "timestamp": "2026-08-24T20:35:50.915Z",
+      "actorId": "usr_superadmin",
+      "actorUsername": "admin",
+      "actorRole": "super_admin",
+      "action": "ADMIN_SAVE_MODEL",
+      "targetType": "model",
+      "targetId": "Ox-Alpha",
+      "details": "Saved model config for Ox Alpha"
+    },
+    {
+      "id": "log_1787603705034",
+      "timestamp": "2026-08-24T20:35:05.034Z",
+      "actorId": "usr_superadmin",
+      "actorUsername": "admin",
+      "actorRole": "super_admin",
+      "action": "ADMIN_SAVE_MODEL",
+      "targetType": "model",
+      "targetId": "ox-alpha",
+      "details": "Saved model config for OX Alpha (Felo)"
+    },
+    {
+      "id": "log_1787603552986",
+      "timestamp": "2026-08-24T20:32:32.986Z",
+      "actorId": "usr_superadmin",
+      "actorUsername": "admin",
+      "actorRole": "super_admin",
+      "action": "ADMIN_SAVE_MODEL",
+      "targetType": "model",
+      "targetId": "gpt-4o",
+      "details": "Saved model config for GPT-4o (Omni)"
+    },
+    {
+      "id": "log_1787603527834",
+      "timestamp": "2026-08-24T20:32:07.834Z",
+      "actorId": "usr_superadmin",
+      "actorUsername": "admin",
+      "actorRole": "super_admin",
+      "action": "ADMIN_UPDATE_SETTINGS",
+      "targetType": "settings",
+      "details": "Updated platform settings / limits"
+    },
+    {
+      "id": "log_1787603418153",
+      "timestamp": "2026-08-24T20:30:18.153Z",
+      "actorId": "usr_superadmin",
+      "actorUsername": "admin",
+      "actorRole": "super_admin",
+      "action": "ADMIN_UPDATE_SETTINGS",
+      "targetType": "settings",
+      "details": "Updated platform settings / limits"
+    },
+    {
+      "id": "log_1787603385242",
+      "timestamp": "2026-08-24T20:29:45.242Z",
+      "actorId": "usr_superadmin",
+      "actorUsername": "admin",
+      "actorRole": "super_admin",
+      "action": "ADMIN_UPDATE_SETTINGS",
+      "targetType": "settings",
+      "details": "Updated platform settings / limits"
+    },
+    {
+      "id": "log_1787603355163",
+      "timestamp": "2026-08-24T20:29:15.163Z",
+      "actorId": "usr_superadmin",
+      "actorUsername": "admin",
+      "actorRole": "super_admin",
+      "action": "ADMIN_UPDATE_SETTINGS",
+      "targetType": "settings",
+      "details": "Updated platform settings / limits"
+    },
+    {
+      "id": "log_1787603307300",
+      "timestamp": "2026-08-24T20:28:27.300Z",
+      "actorId": "usr_superadmin",
+      "actorUsername": "admin",
+      "actorRole": "super_admin",
+      "action": "ADMIN_UPDATE_SETTINGS",
+      "targetType": "settings",
+      "details": "Updated platform settings / limits"
+    },
+    {
+      "id": "log_1787603227099",
+      "timestamp": "2026-08-24T20:27:07.099Z",
+      "actorId": "usr_superadmin",
+      "actorUsername": "admin",
+      "actorRole": "super_admin",
+      "action": "ADMIN_UPDATE_SETTINGS",
+      "targetType": "settings",
+      "details": "Updated platform settings / limits"
+    },
+    {
+      "id": "log_1787603203024",
+      "timestamp": "2026-08-24T20:26:43.024Z",
+      "actorId": "usr_superadmin",
+      "actorUsername": "admin",
+      "actorRole": "super_admin",
+      "action": "ADMIN_UPDATE_USER",
+      "targetType": "user",
+      "targetId": "usr_superadmin",
+      "details": "Updated user admin"
+    },
+    {
+      "id": "log_1787603185908",
+      "timestamp": "2026-08-24T20:26:25.908Z",
+      "actorId": "usr_superadmin",
+      "actorUsername": "admin",
+      "actorRole": "super_admin",
+      "action": "ADMIN_UPDATE_SETTINGS",
+      "targetType": "settings",
+      "details": "Updated platform settings / limits"
+    },
+    {
+      "id": "log_1787602669715",
+      "timestamp": "2026-08-24T20:17:49.715Z",
+      "actorId": "usr_superadmin",
+      "actorUsername": "admin",
+      "actorRole": "super_admin",
+      "action": "ADMIN_SAVE_MODEL",
+      "targetType": "model",
+      "targetId": "gpt-4o",
+      "details": "Saved model config for GPT-4o (Omni)"
+    },
+    {
+      "id": "log_1787602653896",
+      "timestamp": "2026-08-24T20:17:33.896Z",
+      "actorId": "usr_superadmin",
+      "actorUsername": "admin",
+      "actorRole": "super_admin",
+      "action": "USER_LOGIN",
+      "targetType": "user",
+      "targetId": "usr_superadmin",
+      "details": "Successful login from IP ::1",
+      "ip": "::1"
+    },
+    {
+      "id": "log_1787602417597",
+      "timestamp": "2026-08-24T20:13:37.597Z",
+      "actorId": "system",
+      "actorUsername": "system",
+      "actorRole": "super_admin",
+      "action": "SYSTEM_INITIALIZE",
+      "targetType": "system",
+      "details": "Initialized Platform Admin Database with Super Admin account"
+    }
+  ],
+  "moderationHistory": [],
+  "dailyMetrics": {
+    "2026-08-24": {
+      "requests": 4,
+      "tokens": 1250,
+      "activeUsers": [
+        "usr_superadmin"
+      ]
+    }
+  }
+}
