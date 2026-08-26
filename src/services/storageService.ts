@@ -3,6 +3,16 @@ import { EditorTab, FileItem, IDEPreferences } from '../types/ide';
 import { DEFAULT_WEB_PROJECT } from './fileSystem/defaultProjects';
 
 const PREFS_KEY = 'nova_ide_preferences';
+
+/** True when the stored workspace is still the untouched default seed. */
+function isUntouchedDefault(files: FileItem[]): boolean {
+  const flatten = (list: FileItem[]): FileItem[] =>
+    list.flatMap(f => (f.isFolder ? flatten(f.children || []) : [f]));
+  const stored = flatten(files).sort((a, b) => a.path.localeCompare(b.path));
+  const seed = flatten(DEFAULT_WEB_PROJECT).sort((a, b) => a.path.localeCompare(b.path));
+  if (stored.length !== seed.length) return false;
+  return seed.every((d, i) => stored[i].path === d.path && stored[i].content === d.content);
+}
 const PROVIDERS_KEY = 'nova_ide_providers';
 const FILES_KEY = 'nova_ide_workspace_files';
 const TABS_KEY = 'nova_ide_open_tabs';
@@ -168,9 +178,18 @@ export const StorageService = {
   getFiles(): FileItem[] {
     try {
       const data = localStorage.getItem(FILES_KEY);
-      return data ? JSON.parse(data) : DEFAULT_WEB_PROJECT;
+      if (!data) return [];
+      const files = JSON.parse(data) as FileItem[];
+      // One-time cleanup: if the workspace is still the untouched default
+      // seed (same files, byte-identical content), clear it — users start
+      // with an empty workspace and upload or build their own project.
+      if (isUntouchedDefault(files)) {
+        localStorage.removeItem(FILES_KEY);
+        return [];
+      }
+      return files;
     } catch {
-      return DEFAULT_WEB_PROJECT;
+      return [];
     }
   },
 

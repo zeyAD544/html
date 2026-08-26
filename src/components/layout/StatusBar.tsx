@@ -65,7 +65,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({
             className="status-live-dot w-1.5 h-1.5 rounded-full bg-aurora shrink-0"
             aria-hidden
           />
-          live
+          <span className="text-aurora font-semibold">live</span>
         </span>
       </div>
     </footer>

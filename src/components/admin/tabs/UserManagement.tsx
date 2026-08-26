@@ -112,6 +112,7 @@ export const UserManagement: React.FC = () => {
             <option value="admin">Admin</option>
             <option value="moderator">Moderator</option>
             <option value="analyst">Analyst</option>
+            <option value="pro">Pro</option>
             <option value="user">User</option>
           </select>
 
@@ -147,6 +148,7 @@ export const UserManagement: React.FC = () => {
                 <th className="px-4 py-3">Status</th>
                 <th className="px-4 py-3">Daily Quota</th>
                 <th className="px-4 py-3">Usage (Today)</th>
+                <th className="px-4 py-3">Monthly Limit</th>
                 <th className="px-4 py-3">Last Active</th>
                 <th className="px-4 py-3 text-right">Actions</th>
               </tr>
@@ -167,6 +169,7 @@ export const UserManagement: React.FC = () => {
                     <span className={`badge ${
                       u.role === 'super_admin' ? 'badge-flare' :
                       u.role === 'admin' ? 'badge-spectrum' :
+                      u.role === 'pro' ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' :
                       u.role === 'moderator' ? 'badge-ion' : 'badge-moon'
                     }`}>
                       {u.role}
@@ -185,6 +188,10 @@ export const UserManagement: React.FC = () => {
                   </td>
                   <td className="px-4 py-3 font-mono text-moon">
                     {u.usage.tokensToday.toLocaleString()} ({u.usage.requestsToday} req)
+                  </td>
+                  <td className="px-4 py-3 font-mono text-[11px] text-moon">
+                    <div>{(u.usage.tokensThisMonth || 0).toLocaleString()} / {(u.monthlyTokenLimit || 0).toLocaleString()} tokens</div>
+                    <div className="text-faint">{(u.usage.requestsThisMonth || 0).toLocaleString()} / {(u.monthlyRequestLimit || 0).toLocaleString()} req</div>
                   </td>
                   <td className="px-4 py-3 font-mono text-[11px] text-faint">
                     {new Date(u.usage.lastActive).toLocaleDateString()}
@@ -255,7 +262,8 @@ export const UserManagement: React.FC = () => {
                   onChange={e => setNewRole(e.target.value as UserRole)}
                   className="obs-input w-full p-2"
                 >
-                  <option value="user">User</option>
+                  <option value="pro">Pro</option>
+            <option value="user">User</option>
                   <option value="analyst">Analyst</option>
                   <option value="moderator">Moderator</option>
                   <option value="admin">Admin</option>
@@ -305,7 +313,8 @@ export const UserManagement: React.FC = () => {
                   onChange={e => setEditUser({ ...editUser, role: e.target.value as UserRole })}
                   className="obs-input w-full p-2"
                 >
-                  <option value="user">User</option>
+                  <option value="pro">Pro</option>
+            <option value="user">User</option>
                   <option value="analyst">Analyst</option>
                   <option value="moderator">Moderator</option>
                   <option value="admin">Admin</option>

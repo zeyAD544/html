@@ -54,20 +54,24 @@ export async function streamOpenAiCompatible(
   signal?: AbortSignal
 ): Promise<void> {
   const endpoint = `${config.baseUrl.replace(/\/$/, '')}/chat/completions`;
-  
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-  };
 
-  if (config.apiKey) {
-    headers['Authorization'] = `Bearer ${config.apiKey}`;
+  // Build token list for multi-key fallback
+  const tokens: string[] = config.apiTokens?.length
+    ? config.apiTokens
+    : (config.apiKey ? [config.apiKey] : []);
+  let tokenIdx = 0;
+
+  function buildHeaders(key: string): Record<string, string> {
+    const h: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (key) h['Authorization'] = `Bearer ${key}`;
+    if (config.id === 'openrouter') {
+      h['HTTP-Referer'] = window.location.origin;
+      h['X-Title'] = 'ZeyAD IDE';
+    }
+    return h;
   }
 
-  // OpenRouter specific headers
-  if (config.id === 'openrouter') {
-    headers['HTTP-Referer'] = window.location.origin;
-    headers['X-Title'] = 'ZeyAD IDE';
-  }
+  let headers = buildHeaders(tokens[0] || '');
 
   const formattedMessages = [
     { role: 'system', content: systemPrompt },
@@ -114,13 +118,24 @@ export async function streamOpenAiCompatible(
       if (!response.ok) {
         const message = await readErrorMessage(response);
 
+        // Auth / rate-limit errors: try next token if available (multi-key fallback)
+        const isAuthError = response.status === 401 || response.status === 403;
+        const isRetryable = RETRYABLE_STATUSES.has(response.status);
+        if (!contentStarted && (isAuthError || isRetryable) && tokenIdx + 1 < tokens.length) {
+          tokenIdx++;
+          headers = buildHeaders(tokens[tokenIdx]);
+          // No sleep on first token switch — go immediately
+          if (tokenIdx > 1) await sleep(150);
+          continue; // retry with next token
+        }
+
         // Retry transient upstream/provider errors (e.g. OpenRouter "Provider returned error")
-        if (!contentStarted && attempt < MAX_ATTEMPTS && RETRYABLE_STATUSES.has(response.status)) {
-          await sleep(600 * attempt);
+        if (!contentStarted && attempt < MAX_ATTEMPTS && isRetryable) {
+          await sleep(300 * attempt); // was 600ms, halved
           continue;
         }
 
-        if (RETRYABLE_STATUSES.has(response.status)) {
+        if (isRetryable) {
           throw new Error(`${message} (retried ${MAX_ATTEMPTS - 1}x — the model route seems down; try another model/provider)`);
         }
         throw new Error(message);

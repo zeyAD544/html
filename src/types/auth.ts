@@ -1,4 +1,4 @@
-export type UserRole = 'super_admin' | 'admin' | 'moderator' | 'analyst' | 'user';
+export type UserRole = 'super_admin' | 'admin' | 'moderator' | 'analyst' | 'pro' | 'user';
 
 export type UserStatus = 'active' | 'suspended' | 'banned';
 
@@ -26,6 +26,8 @@ export interface UserProfile {
   createdAt: string;
   lastLogin?: string;
   notes?: string;
+  /** True when an admin pinned personal quotas — otherwise the user follows the platform default limits. */
+  customLimits?: boolean;
 }
 
 export interface AuthSession {

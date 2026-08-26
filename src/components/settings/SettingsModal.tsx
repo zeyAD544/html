@@ -60,19 +60,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6"
       style={{ background: 'rgba(10,14,26,0.85)', backdropFilter: 'blur(16px)' }}
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="settings-title"
-        className="boot w-full max-w-4xl flex flex-col overflow-hidden border border-line"
-        style={{
-          height: 'min(86vh, 860px)',
-          background: 'var(--color-panel)',
-          boxShadow: '0 32px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(164,143,255,0.08)',
-          borderRadius: 'var(--radius-xl)',
-        }}
-      >
+    >        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="settings-title"
+          className="boot w-full max-w-4xl flex flex-col overflow-hidden border border-line"
+          style={{
+            height: 'min(86vh, 860px)',
+            background: 'var(--color-panel)',
+            boxShadow: '0 32px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(164,143,255,0.08), 0 0 60px rgba(99,102,241,0.04)',
+            borderRadius: 'var(--radius-xl)',
+          }}
+        >
         {/* ── Header ── */}
         <div className="shrink-0 flex items-center justify-between px-6 py-4 border-b border-line bg-rail">
           <div className="flex flex-col gap-px">
@@ -82,7 +81,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <h3
               id="settings-title"
               className="text-[16px] font-semibold text-ink leading-tight tracking-tight"
-              style={{ fontFamily: '"IBM Plex Sans", sans-serif' }}
+              style={{ fontFamily: '"Space Grotesk", "Inter", sans-serif' }}
             >
               Settings
             </h3>
@@ -134,7 +133,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <div>
                   <h4
                     className="text-[18px] font-semibold text-ink mb-1 tracking-tight"
-                    style={{ fontFamily: '"IBM Plex Sans", sans-serif' }}
+                    style={{ fontFamily: '"Space Grotesk", "Inter", sans-serif' }}
                   >
                     Universal AI engine
                   </h4>
@@ -143,9 +142,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </p>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {(Object.keys(providers) as AIProviderId[]).map(pid => (
-                    <ProviderCard key={pid} provider={providers[pid]} onUpdate={onUpdateProvider} />
-                  ))}
+                  {(Object.keys(providers) as AIProviderId[])
+                    .filter(pid => pid !== 'ollama') // local Ollama models removed
+                    .map(pid => (
+                      <ProviderCard key={pid} provider={providers[pid]} onUpdate={onUpdateProvider} />
+                    ))}
                 </div>
               </div>
             )}
@@ -156,7 +157,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <div>
                   <h4
                     className="text-[18px] font-semibold text-ink mb-1 tracking-tight"
-                    style={{ fontFamily: '"IBM Plex Sans", sans-serif' }}
+                    style={{ fontFamily: '"Space Grotesk", "Inter", sans-serif' }}
                   >
                     Editor preferences
                   </h4>
@@ -231,7 +232,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <div>
                   <h4
                     className="text-[18px] font-semibold text-ink mb-1 tracking-tight"
-                    style={{ fontFamily: '"IBM Plex Sans", sans-serif' }}
+                    style={{ fontFamily: '"Space Grotesk", "Inter", sans-serif' }}
                   >
                     Keyboard shortcuts
                   </h4>
@@ -278,7 +279,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 >
                   <span
                     className="text-[22px] font-bold text-flare leading-none"
-                    style={{ fontFamily: '"IBM Plex Sans", sans-serif' }}
+                    style={{ fontFamily: '"Space Grotesk", "Inter", sans-serif' }}
                   >
                     Z
                   </span>
@@ -287,7 +288,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <div>
                   <h4
                     className="text-[22px] font-semibold text-ink mb-2 tracking-tight"
-                    style={{ fontFamily: '"IBM Plex Sans", sans-serif' }}
+                    style={{ fontFamily: '"Space Grotesk", "Inter", sans-serif' }}
                   >
                     ZeyAD IDE
                   </h4>

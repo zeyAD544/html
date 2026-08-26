@@ -9,7 +9,9 @@ import {
   FileText, 
   X, 
   Shield, 
-  LogOut 
+  LogOut, 
+  Globe, 
+  Bell 
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { AnalyticsDashboard } from './tabs/AnalyticsDashboard';
@@ -19,8 +21,10 @@ import { UsageLimits } from './tabs/UsageLimits';
 import { AccountModeration } from './tabs/AccountModeration';
 import { PlatformSettings } from './tabs/PlatformSettings';
 import { AuditLogs } from './tabs/AuditLogs';
+import { ProviderManagement } from './tabs/ProviderManagement';
+import { UpdatesManagement } from './tabs/UpdatesManagement';
 
-export type AdminTab = 'analytics' | 'users' | 'models' | 'limits' | 'moderation' | 'settings' | 'audit';
+export type AdminTab = 'analytics' | 'users' | 'providers' | 'models' | 'limits' | 'moderation' | 'settings' | 'audit' | 'updates';
 
 interface AdminModalProps {
   isOpen: boolean;
@@ -30,11 +34,13 @@ interface AdminModalProps {
 const TABS: { id: AdminTab; label: string; icon: React.ElementType; roles: string[] }[] = [
   { id: 'analytics',   label: 'Analytics & Trends', icon: BarChart3,   roles: ['super_admin', 'admin', 'moderator', 'analyst'] },
   { id: 'users',       label: 'User Management',   icon: Users,       roles: ['super_admin', 'admin'] },
+  { id: 'providers',   label: 'AI Providers',      icon: Globe,       roles: ['super_admin', 'admin'] },
   { id: 'models',      label: 'AI Models & Vault', icon: Cpu,         roles: ['super_admin', 'admin'] },
   { id: 'limits',      label: 'Quotas & Limits',   icon: Gauge,       roles: ['super_admin', 'admin'] },
   { id: 'moderation',  label: 'Account Moderation',icon: ShieldAlert, roles: ['super_admin', 'admin', 'moderator'] },
   { id: 'settings',    label: 'Platform Settings', icon: Settings,    roles: ['super_admin', 'admin'] },
   { id: 'audit',       label: 'Audit Trail',       icon: FileText,    roles: ['super_admin', 'admin', 'analyst'] },
+  { id: 'updates',     label: 'Update Logs',        icon: Bell,        roles: ['super_admin', 'admin'] },
 ];
 
 export const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
@@ -132,11 +138,13 @@ export const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
           <div className="flex-1 min-h-0 overflow-y-auto panel-scroll p-6">
             {activeTab === 'analytics' && <AnalyticsDashboard />}
             {activeTab === 'users' && <UserManagement />}
+            {activeTab === 'providers' && <ProviderManagement />}
             {activeTab === 'models' && <ModelManagement />}
             {activeTab === 'limits' && <UsageLimits />}
             {activeTab === 'moderation' && <AccountModeration />}
             {activeTab === 'settings' && <PlatformSettings />}
             {activeTab === 'audit' && <AuditLogs />}
+            {activeTab === 'updates' && <UpdatesManagement />}
           </div>
         </main>
       </div>

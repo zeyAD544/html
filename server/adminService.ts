@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import { db, hashPassword, maskKey } from './db.ts';
 import { sanitizeUser } from './authService.ts';
 import type { UserProfile, UserRole } from '../src/types/auth.ts';
-import type { ManagedModel, PlatformSettings, AuditLogEntry, ModerationRecord, AnalyticsSummary } from '../src/types/admin.ts';
+import type { ManagedModel, ManagedProvider, PlatformSettings, AuditLogEntry, ModerationRecord, AnalyticsSummary } from '../src/types/admin.ts';
 
 export const AdminService = {
   // ─── Users ─────────────────────────────────────────────────────────────
@@ -208,6 +208,156 @@ export const AdminService = {
       details: `Deleted model ${id}`,
     });
     db.save();
+  },
+
+  // ─── Providers ──────────────────────────────────────────────────────────
+  getProviders(_actor?: UserProfile): ManagedProvider[] {
+    return db.providers.map(p => ({
+      ...p,
+      maskedApiKey: maskKey(p.apiKey),
+      apiKey: undefined,
+    }));
+  },
+
+  saveProvider(actor: UserProfile, data: Partial<ManagedProvider> & { apiKey?: string }): ManagedProvider {
+    const existing = db.providers.find(p => p.id === data.id);
+    if (existing) {
+      existing.name = data.name || existing.name;
+      existing.baseUrl = data.baseUrl || existing.baseUrl;
+      existing.protocol = data.protocol || existing.protocol;
+      existing.enabled = data.enabled !== undefined ? data.enabled : existing.enabled;
+      if (data.apiKey) {
+        existing.apiKey = data.apiKey;
+        existing.maskedApiKey = maskKey(data.apiKey);
+      }
+    } else {
+      if (!data.name || !data.baseUrl || !data.protocol) throw new Error('Missing required provider fields');
+      const newProvider: ManagedProvider = {
+        id: 'prov_' + crypto.randomBytes(6).toString('hex'),
+        name: data.name.trim(),
+        baseUrl: data.baseUrl.trim().replace(/\/+$/, ''),
+        apiKey: data.apiKey || '',
+        protocol: data.protocol,
+        enabled: data.enabled !== undefined ? data.enabled : true,
+        discoveredModels: [],
+        maskedApiKey: maskKey(data.apiKey),
+        createdAt: new Date().toISOString(),
+      };
+      db.providers.push(newProvider);
+    }
+
+    db.auditLogs.unshift({
+      id: 'log_' + Date.now(),
+      timestamp: new Date().toISOString(),
+      actorId: actor.id,
+      actorUsername: actor.username,
+      actorRole: actor.role,
+      action: 'ADMIN_SAVE_PROVIDER',
+      targetType: 'system',
+      targetId: data.id || 'new',
+      details: `Saved provider config for ${data.name || data.id}`,
+    });
+
+    db.save();
+    const saved = db.providers.find(p => p.id === (data.id || db.providers[db.providers.length - 1]?.id))!;
+    return { ...saved, maskedApiKey: maskKey(saved.apiKey), apiKey: undefined };
+  },
+
+  deleteProvider(actor: UserProfile, id: string) {
+    db.data.providers = db.providers.filter(p => p.id !== id);
+    db.auditLogs.unshift({
+      id: 'log_' + Date.now(),
+      timestamp: new Date().toISOString(),
+      actorId: actor.id,
+      actorUsername: actor.username,
+      actorRole: actor.role,
+      action: 'ADMIN_DELETE_PROVIDER',
+      targetType: 'system',
+      targetId: id,
+      details: `Deleted provider ${id}`,
+    });
+    db.save();
+  },
+
+  getProviderWithKey(id: string): ManagedProvider | undefined {
+    return db.providers.find(p => p.id === id);
+  },
+
+  updateProviderModels(actor: UserProfile, id: string, models: string[], lastFetchedAt: string) {
+    const provider = db.providers.find(p => p.id === id);
+    if (!provider) throw new Error('Provider not found');
+    provider.discoveredModels = models;
+    provider.lastFetchedAt = lastFetchedAt;
+    db.auditLogs.unshift({
+      id: 'log_' + Date.now(),
+      timestamp: new Date().toISOString(),
+      actorId: actor.id,
+      actorUsername: actor.username,
+      actorRole: actor.role,
+      action: 'ADMIN_FETCH_PROVIDER_MODELS',
+      targetType: 'system',
+      targetId: id,
+      details: `Fetched ${models.length} models from provider ${provider.name}`,
+    });
+    db.save();
+  },
+
+  async fetchProviderModels(provider: ManagedProvider): Promise<string[]> {
+    const { baseUrl, apiKey, protocol } = provider;
+    let url = baseUrl;
+    let headers: Record<string, string> = {};
+
+    if (protocol === 'anthropic') {
+      // Anthropic doesn't have a /models endpoint; use known static list
+      return [
+        'claude-3-7-sonnet-20250219',
+        'claude-3-5-sonnet-20241022',
+        'claude-3-5-haiku-20241022',
+        'claude-3-opus-20240229',
+      ].filter(m => !provider.discoveredModels.includes(m));
+    }
+
+    if (protocol === 'gemini') {
+      // Google uses API key as query param: /v1beta/models?key=
+      const keyParam = apiKey ? `${url.includes('?') ? '&' : '?'}key=${apiKey}` : '';
+      url = `${url}/models${keyParam}`;
+      headers['Accept'] = 'application/json';
+    } else {
+      // OpenAI-compatible: GET /v1/models with Bearer token
+      const modelsPath = url.endsWith('/v1') ? '/models' : url.includes('/models') ? '' : '/v1/models';
+      url = `${url}${modelsPath}`;
+      if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`;
+      headers['Accept'] = 'application/json';
+    }
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10000);
+
+    try {
+      const res = await fetch(url, {
+        method: 'GET',
+        headers,
+        signal: controller.signal,
+      });
+      clearTimeout(timeout);
+
+      if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+      const json = await res.json() as any;
+
+      // OpenAI-compatible response format: { data: [{ id: '...' }] }
+      // Google response: { models: [{ name: '...' }] }
+      if (Array.isArray(json.data)) {
+        return json.data.map((m: any) => m.id).filter(Boolean);
+      }
+      if (Array.isArray(json.models)) {
+        return json.models.map((m: any) => m.name || m.id).filter(Boolean);
+      }
+
+      throw new Error('Unrecognized model listing response format');
+    } catch (err: any) {
+      clearTimeout(timeout);
+      throw new Error(`Failed to fetch models: ${err.message || err}`);
+    }
   },
 
   // ─── Settings & Limits ──────────────────────────────────────────────────

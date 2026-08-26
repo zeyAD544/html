@@ -16,10 +16,10 @@
         "requestsToday": 4,
         "tokensThisMonth": 12450,
         "requestsThisMonth": 38,
-        "lastActive": "2026-08-24T20:17:33.896Z"
+        "lastActive": "2026-08-24T21:14:12.349Z"
       },
       "createdAt": "2026-08-24T20:13:37.597Z",
-      "lastLogin": "2026-08-24T20:17:33.896Z",
+      "lastLogin": "2026-08-24T21:14:12.349Z",
       "notes": "Initial Platform Super Administrator",
       "passwordHash": "0a8fdc62bd1688660c94e49645bed5e3c0570df07ade3cdc3767f0c73af5a5bbbbd6b20c4132a8ab9d56b4523e6a93d90f120e4eaf8ffc312ed8a91eef44f2db",
       "salt": "d1c4f8dc5e9fe9a8757947fe90239687"
@@ -51,6 +51,58 @@
         "notes": "Initial Platform Super Administrator"
       },
       "expiresAt": "2026-08-31T20:17:33.896Z"
+    },
+    {
+      "token": "tok_fca6bf79277f74da1e4d73682db9cb0387c29bb83a28a7aa9e44dc8951fc1cbc",
+      "user": {
+        "id": "usr_superadmin",
+        "username": "admin",
+        "role": "super_admin",
+        "status": "active",
+        "dailyTokenLimit": 50000,
+        "monthlyTokenLimit": 100000000,
+        "dailyRequestLimit": 10000,
+        "monthlyRequestLimit": 200000,
+        "usage": {
+          "totalTokens": 12450,
+          "totalRequests": 38,
+          "tokensToday": 1250,
+          "requestsToday": 4,
+          "tokensThisMonth": 12450,
+          "requestsThisMonth": 38,
+          "lastActive": "2026-08-24T21:14:12.349Z"
+        },
+        "createdAt": "2026-08-24T20:13:37.597Z",
+        "lastLogin": "2026-08-24T21:13:44.243Z",
+        "notes": "Initial Platform Super Administrator"
+      },
+      "expiresAt": "2026-08-31T21:13:44.243Z"
+    },
+    {
+      "token": "tok_b9211ac18fbba1bb2898d27e201ee5c125dbf81d038b62d44982adf3099d117a",
+      "user": {
+        "id": "usr_superadmin",
+        "username": "admin",
+        "role": "super_admin",
+        "status": "active",
+        "dailyTokenLimit": 50000,
+        "monthlyTokenLimit": 100000000,
+        "dailyRequestLimit": 10000,
+        "monthlyRequestLimit": 200000,
+        "usage": {
+          "totalTokens": 12450,
+          "totalRequests": 38,
+          "tokensToday": 1250,
+          "requestsToday": 4,
+          "tokensThisMonth": 12450,
+          "requestsThisMonth": 38,
+          "lastActive": "2026-08-24T21:14:12.349Z"
+        },
+        "createdAt": "2026-08-24T20:13:37.597Z",
+        "lastLogin": "2026-08-24T21:14:12.349Z",
+        "notes": "Initial Platform Super Administrator"
+      },
+      "expiresAt": "2026-08-31T21:14:12.349Z"
     }
   ],
   "models": [
@@ -157,6 +209,30 @@
     }
   },
   "auditLogs": [
+    {
+      "id": "log_1787606052350",
+      "timestamp": "2026-08-24T21:14:12.349Z",
+      "actorId": "usr_superadmin",
+      "actorUsername": "admin",
+      "actorRole": "super_admin",
+      "action": "USER_LOGIN",
+      "targetType": "user",
+      "targetId": "usr_superadmin",
+      "details": "Successful login from IP 156.222.161.96, 10.1.101.67, 100.28.153.11, 172.20.0.1",
+      "ip": "156.222.161.96, 10.1.101.67, 100.28.153.11, 172.20.0.1"
+    },
+    {
+      "id": "log_1787606024243",
+      "timestamp": "2026-08-24T21:13:44.243Z",
+      "actorId": "usr_superadmin",
+      "actorUsername": "admin",
+      "actorRole": "super_admin",
+      "action": "USER_LOGIN",
+      "targetType": "user",
+      "targetId": "usr_superadmin",
+      "details": "Successful login from IP 156.222.161.96, 10.1.102.145, 100.24.131.212, 172.20.0.1",
+      "ip": "156.222.161.96, 10.1.102.145, 100.24.131.212, 172.20.0.1"
+    },
     {
       "id": "log_1787603956819",
       "timestamp": "2026-08-24T20:39:16.819Z",
