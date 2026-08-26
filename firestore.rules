@@ -1,0 +1,141 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Role is read from the caller's own users/{uid} profile doc.
+    function myRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        myRole() in ['super_admin', 'admin', 'moderator', 'analyst'];
+    }
+
+    function isSuperAdmin() {
+      return isSignedIn() && myRole() == 'super_admin';
+    }
+
+    // ── User profiles ─────────────────────────────────────────────────────
+    match /users/{uid} {
+      // Any signed-in admin can list/read profiles (needed for the Users tab).
+      allow read: if isAdmin();
+      // A user may read their own profile; admins may too.
+      allow get: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+
+      // Profile creation:
+      //  1. Self-signup: a user may create ONLY their own profile, active,
+      //     with hard quota ceilings (a tampered client cannot self-assign
+      //     huge quotas). Role is 'user' — or 'super_admin' solely for the
+      //     first-boot bootstrap (the app only ever writes that when no
+      //     accounts exist yet). NOTE: once your first admin exists you may
+      //     tighten this by removing "&& request.resource.data.role ==
+      //     'super_admin'" possibility, i.e. change the role check to
+      //     request.resource.data.role == 'user'.
+      //  2. Admin-created users via the admin panel (non-super-admin roles
+      //     unless the actor is a super admin).
+      allow create: if
+        (isSignedIn() && request.auth.uid == uid &&
+          request.resource.data.role in ['user', 'super_admin'] &&
+          request.resource.data.status == 'active' &&
+          request.resource.data.dailyTokenLimit <= 10000000 &&
+          request.resource.data.monthlyTokenLimit <= 100000000 &&
+          request.resource.data.dailyRequestLimit <= 100000 &&
+          request.resource.data.monthlyRequestLimit <= 1000000) ||
+        (isAdmin() && request.resource.data.role != 'super_admin' || isSuperAdmin());
+
+      // A user may update ONLY their own usage counters + login timestamp
+      // (token/request accounting, window rollover). Any other field change
+      // requires admin.
+      function usageOnlyUpdate() {
+        return isSignedIn() && request.auth.uid == uid &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'usage.tokensToday', 'usage.tokensThisMonth', 'usage.totalTokens',
+            'usage.requestsToday', 'usage.requestsThisMonth', 'usage.totalRequests',
+            'usage.lastActive', 'usage.day', 'usage.month', 'lastLogin'
+          ]);
+      }
+
+      // Admins can update profiles but never grant super_admin unless they
+      // are one themselves.
+      allow update: if usageOnlyUpdate() ||
+        (isAdmin() &&
+          (request.resource.data.role != 'super_admin' || isSuperAdmin()) &&
+          (myRole() == 'super_admin' || request.resource.data.role != 'super_admin'));
+
+      allow delete: if isAdmin();
+    }
+
+    // ── Managed models (public metadata; readable by signed-in users) ────
+    match /models/{modelId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // ── Raw provider API keys — admins only, never exposed to the UI ──────
+    match /modelKeys/{modelId} {
+      allow read, write: if isAdmin();
+    }
+
+    // ── Free-model platform key — readable by signed-in users, ────────────
+    // written by admins. Distributed to the client only while the user is
+    // under their daily cap (enforced in the API layer + client).
+    match /freeModel/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // ── Managed AI providers (admin CRUD + model discovery) ─────────────
+    match /providers/{providerId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // ── Update Logs (changelog entries) ─────────────────────────────────
+    match /updateLogs/{logId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // ── Chat & Agent session history (per-user subcollection) ──────────
+    match /users/{uid}/chatSessions/{sessionId} {
+      allow read, create, update, delete: if isSignedIn() && request.auth.uid == uid;
+    }
+
+    // ── Platform settings singleton ───────────────────────────────────────
+    match /settings/{docId} {
+      allow read: if true;          // announcements/flags drive the UI
+      allow write: if isAdmin();
+    }
+
+    // ── Audit trail & moderation history ──────────────────────────────────
+    match /auditLogs/{logId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin();   // append-only for the client
+      allow update, delete: if false;
+    }
+
+    match /moderationHistory/{recordId} {
+      allow read, create: if isAdmin();
+      allow update, delete: if false;
+    }
+
+    // ── Daily analytics counters ──────────────────────────────────────────
+    // Written by any signed-in user (usage recording increments these);
+    // readable only by admins. Deletes are never allowed.
+    match /dailyMetrics/{date} {
+      allow read: if isAdmin();
+      allow create, update: if isSignedIn();
+      allow delete: if false;
+    }
+
+    // Everything else: deny by default.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
