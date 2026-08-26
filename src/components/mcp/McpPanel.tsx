@@ -46,12 +46,97 @@ export const McpPanel: React.FC<McpPanelProps> = ({
     toolCount: number;
   }>>({});
 
+  // Periodically check bridge connection status and sync with UI
+  useEffect(() => {
+    const interval = setInterval(() => {
+      for (const server of servers) {
+        if (server.type !== 'bridge' || !server.enabled) continue;
+        const mgr = getBridgeForServer(server);
+        const isConnected = mgr.isConnected();
+        const cached = mgr.getCachedStatus();
+
+        // Sync status: if bridge is connected but UI shows disconnected, update it
+        if (isConnected && cached && server.status !== 'connected') {
+          const rawTools: any[] = cached.tools || [];
+          const tools = rawTools.map((t: any) => ({
+            name: t.name, description: t.description || '',
+            inputSchema: t.inputSchema || { type: 'object', properties: {} },
+            serverName: server.name, serverId: server.id
+          }));
+          onUpdateServers(servers.map(s => s.id === server.id ? {
+            ...s,
+            status: 'connected' as const,
+            tools,
+            errorMessage: undefined,
+          } : s));
+          setBridgeStatus(prev => ({
+            ...prev,
+            [server.id]: {
+              studio: cached.studio ?? null,
+              studioApp: cached.studio_app ?? null,
+              toolCount: Array.isArray(cached.tools) ? cached.tools.length : 0,
+            },
+          }));
+        }
+
+        // Sync disconnection: if bridge is disconnected but UI shows connected, update it
+        if (!isConnected && server.status === 'connected') {
+          onUpdateServers(servers.map(s => s.id === server.id ? {
+            ...s,
+            status: 'disconnected' as const,
+            tools: [],
+            errorMessage: 'Bridge disconnected',
+          } : s));
+        }
+      }
+    }, 2000); // Check every 2 seconds
+
+    return () => clearInterval(interval);
+  }, [servers, onUpdateServers]);
+
+  // Subscribe to bridge status for ALL bridge servers (not just connected ones)
+  // so we detect when the bridge reconnects or studio connects/disconnects.
   useEffect(() => {
     const unsubs: (() => void)[] = [];
     for (const server of servers) {
-      if (server.type !== 'bridge' || server.status !== 'connected') continue;
+      if (server.type !== 'bridge') continue;
       const mgr = getBridgeForServer(server);
+
+      // On mount: if the bridge manager already has a cached status, sync it.
+      const cached = mgr.getCachedStatus();
+      if (cached && mgr.isConnected() && server.status !== 'connected') {
+        const rawTools: any[] = cached.tools || [];
+        const tools = rawTools.map((t: any) => ({
+          name: t.name, description: t.description || '',
+          inputSchema: t.inputSchema || { type: 'object', properties: {} },
+          serverName: server.name, serverId: server.id
+        }));
+        onUpdateServers(servers.map(s => s.id === server.id ? { ...s, status: 'connected' as const, tools, errorMessage: undefined } : s));
+        setBridgeStatus(prev => ({
+          ...prev,
+          [server.id]: {
+            studio: cached.studio ?? null,
+            studioApp: cached.studio_app ?? null,
+            toolCount: Array.isArray(cached.tools) ? cached.tools.length : 0,
+          },
+        }));
+      }
+
+      // Subscribe to future status changes (connects, disconnects, studio changes)
       const unsub = mgr.onStatusChange(msg => {
+        const rawTools: any[] = msg.tools || [];
+        const tools = rawTools.map((t: any) => ({
+          name: t.name, description: t.description || '',
+          inputSchema: t.inputSchema || { type: 'object', properties: {} },
+          serverName: server.name, serverId: server.id
+        }));
+        const newStatus = mgr.isConnected() ? 'connected' : 'disconnected';
+        onUpdateServers(servers.map(s => s.id === server.id ? {
+          ...s,
+          status: newStatus,
+          tools: tools.length > 0 ? tools : s.tools,
+          errorMessage: newStatus === 'disconnected' ? 'Bridge disconnected' : undefined,
+        } : s));
         setBridgeStatus(prev => ({
           ...prev,
           [server.id]: {
@@ -64,7 +149,59 @@ export const McpPanel: React.FC<McpPanelProps> = ({
       unsubs.push(unsub);
     }
     return () => { for (const u of unsubs) u(); };
-  }, [servers]);
+  }, [servers, onUpdateServers]);
+
+  // Auto-connect to enabled bridge servers on mount — attempts a real connection
+  // if the bridge manager doesn't already have an open socket.
+  useEffect(() => {
+    for (const server of servers) {
+      if (server.type !== 'bridge' || !server.enabled) continue;
+      if (server.status === 'connected') continue;
+      const mgr = getBridgeForServer(server);
+      // If the bridge manager already has an open socket, sync status immediately
+      if (mgr.isConnected() && mgr.getCachedStatus()) {
+        const cached = mgr.getCachedStatus()!;
+        const rawTools: any[] = cached.tools || [];
+        const tools = rawTools.map((t: any) => ({
+          name: t.name, description: t.description || '',
+          inputSchema: t.inputSchema || { type: 'object', properties: {} },
+          serverName: server.name, serverId: server.id
+        }));
+        onUpdateServers(servers.map(s => s.id === server.id ? { ...s, status: 'connected' as const, tools, errorMessage: undefined } : s));
+      } else {
+        // No open socket — try connecting silently. If it fails, show a helpful
+        // error so the user knows the bridge is unreachable.
+        mgr.connect().then(msg => {
+          const rawTools: any[] = msg.tools || [];
+          const tools = rawTools.map((t: any) => ({
+            name: t.name, description: t.description || '',
+            inputSchema: t.inputSchema || { type: 'object', properties: {} },
+            serverName: server.name, serverId: server.id
+          }));
+          onUpdateServers(servers.map(s => s.id === server.id ? {
+            ...s, status: 'connected' as const, tools, errorMessage: undefined,
+          } : s));
+          setBridgeStatus(prev => ({
+            ...prev,
+            [server.id]: {
+              studio: msg.studio ?? null,
+              studioApp: msg.studio_app ?? null,
+              toolCount: Array.isArray(msg.tools) ? msg.tools.length : 0,
+            },
+          }));
+        }).catch(err => {
+          const msg = err instanceof Error ? err.message : String(err);
+          // Provide a specific hint when the bridge is unreachable
+          const hint = msg.includes('127.0.0.1') || msg.includes('17613')
+            ? '\n\nTip: If the bridge is running on your local machine but the IDE is hosted remotely (e.g. Freebuff Cloud), the browser can\'t reach ws://127.0.0.1:17613. Run the IDE locally on the same machine as the bridge, or expose the bridge via a tunnel (e.g. ngrok).' : '';
+          updateServer(server.id, {
+            status: 'error',
+            errorMessage: `Bridge unreachable — ${msg}${hint}`,
+          });
+        });
+      }
+    }
+  }, []); // run once on mount
 
   const updateServer = (id: string, patch: Partial<MCPServerConfig>) =>
     onUpdateServers(servers.map(s => s.id === id ? { ...s, ...patch } : s));
@@ -189,6 +326,45 @@ export const McpPanel: React.FC<McpPanelProps> = ({
         <span className="text-ion">stdio</span> or{' '}
         <span className="text-ion">HTTP</span> transport — same protocol as VS Code, Cursor and Claude Desktop.
       </div>
+
+      {/* Bridge status indicator */}
+      {servers.some(s => s.type === 'bridge') && (
+        <div className="px-4 py-2 border-b border-line bg-deepwell/50 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="w-2 h-2 rounded-full bg-aurora animate-pulse" />
+            <span className="font-mono text-[10px] text-moon">Bridge auto-checking every 2s</span>
+          </div>
+          <button
+            onClick={() => {
+              for (const server of servers) {
+                if (server.type !== 'bridge' || !server.enabled) continue;
+                const mgr = getBridgeForServer(server);
+                if (mgr.isConnected() && mgr.getCachedStatus()) {
+                  const cached = mgr.getCachedStatus()!;
+                  const rawTools: any[] = cached.tools || [];
+                  const tools = rawTools.map((t: any) => ({
+                    name: t.name, description: t.description || '',
+                    inputSchema: t.inputSchema || { type: 'object', properties: {} },
+                    serverName: server.name, serverId: server.id
+                  }));
+                  onUpdateServers(servers.map(s => s.id === server.id ? {
+                    ...s,
+                    status: 'connected' as const,
+                    tools,
+                    errorMessage: undefined,
+                  } : s));
+                } else {
+                  handleConnect(server);
+                }
+              }
+            }}
+            className="interactive flex items-center gap-1.5 px-2 py-1 rounded font-mono text-[10px] text-aurora border border-aurora/30 hover:bg-aurora/10 transition-colors"
+          >
+            <RefreshCw className="w-3 h-3" />
+            Refresh
+          </button>
+        </div>
+      )}
 
       <div className="flex-1 overflow-y-auto panel-scroll">
 
@@ -445,8 +621,22 @@ export const McpPanel: React.FC<McpPanelProps> = ({
 
                 {/* Error message */}
                 {server.status === 'error' && server.errorMessage && (
-                  <div className="font-mono text-[10px] text-ember px-3 py-2 rounded-lg border border-ember/25 bg-ember/8 break-all">
-                    {server.errorMessage}
+                  <div className="px-3 py-2.5 rounded-lg border border-ember/25 bg-ember/8">
+                    <div className="flex items-start gap-2">
+                      <AlertTriangle className="w-3.5 h-3.5 text-ember shrink-0 mt-0.5" />
+                      <div className="font-mono text-[10px] text-ember leading-relaxed whitespace-pre-wrap break-all">
+                        {server.errorMessage.split('\n\nTip:').map((part, i) => (
+                          <React.Fragment key={i}>
+                            {i > 0 && (
+                              <span className="block mt-2 pt-2 border-t border-ember/15 text-moon/70">
+                                <span className="text-ember font-semibold">Tip:</span>
+                              </span>
+                            )}
+                            {i > 0 ? part : part}
+                          </React.Fragment>
+                        ))}
+                      </div>
+                    </div>
                   </div>
                 )}
 

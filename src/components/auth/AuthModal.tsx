@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Lock, User, Sparkles, Shield, ArrowRight, Eye, EyeOff, Loader2, KeyRound, AlertCircle } from 'lucide-react';
+import { Lock, User, Sparkles, Shield, ArrowRight, Eye, EyeOff, Loader2, AlertCircle } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { usePlatform } from '../../context/PlatformContext';
 
@@ -35,28 +35,21 @@ export const AuthModal: React.FC = () => {
     }
   };
 
-  const fillAdmin = () => {
-    setIsRegister(false);
-    setUsername('admin');
-    setPassword('admin123');
-    setError(null);
-  };
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xl animate-fade-in select-none">
       {/* Background Ambient Glows */}
       <div className="titanium-ambient" />
 
       <div className="relative z-10 w-full max-w-md titanium-card p-6 sm:p-8 overflow-hidden shadow-2xl border border-white/15">
-        {/* Top Glow Accent */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-48 h-1.5 bg-gradient-to-r from-indigo-500 via-purple-500 to-rose-500 rounded-full blur-[1px]" />
+        {/* Top accent bar */}
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-40 h-1 bg-gradient-to-r from-red-500 via-red-400 to-red-600 rounded-full blur-[1px]" />
 
         {/* Header */}
         <div className="text-center mb-6">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-indigo-600 to-rose-500 flex items-center justify-center mx-auto mb-3 shadow-lg shadow-indigo-500/25">
+          <div className="w-12 h-12 rounded-2xl bg-red-600 flex items-center justify-center mx-auto mb-3 shadow-lg shadow-red-500/25">
             <Shield className="w-6 h-6 text-white" />
           </div>
-          <h2 className="text-xl font-bold text-white tracking-tight">
+          <h2 className="text-xl font-bold text-white tracking-tight" style={{ fontFamily: '"Space Grotesk", "Inter", sans-serif' }}>
             {isRegister ? 'Create Platform Account' : 'Welcome to Antigravity IDE'}
           </h2>
           <p className="text-xs text-moon mt-1">
@@ -72,7 +65,7 @@ export const AuthModal: React.FC = () => {
             type="button"
             onClick={() => { setIsRegister(false); setError(null); }}
             className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-all ${
-              !isRegister ? 'bg-indigo-600 text-white shadow-md' : 'text-moon hover:text-white'
+              !isRegister ? 'bg-red-600 text-white shadow-md' : 'text-moon hover:text-white'
             }`}
           >
             Sign In
@@ -82,7 +75,7 @@ export const AuthModal: React.FC = () => {
               type="button"
               onClick={() => { setIsRegister(true); setError(null); }}
               className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-all ${
-                isRegister ? 'bg-indigo-600 text-white shadow-md' : 'text-moon hover:text-white'
+                isRegister ? 'bg-red-600 text-white shadow-md' : 'text-moon hover:text-white'
               }`}
             >
               Register
@@ -169,18 +162,6 @@ export const AuthModal: React.FC = () => {
           </button>
         </form>
 
-        {/* Quick Administrator Seed Helper */}
-        <div className="mt-6 pt-4 border-t border-white/10 flex items-center justify-between text-[11px] text-faint">
-          <span>First time setup?</span>
-          <button
-            type="button"
-            onClick={fillAdmin}
-            className="text-indigo-400 hover:text-indigo-300 font-medium flex items-center gap-1 hover:underline"
-          >
-            <KeyRound className="w-3 h-3" />
-            <span>Use Admin Login (admin / admin123)</span>
-          </button>
-        </div>
       </div>
     </div>
   );

@@ -177,6 +177,51 @@ export function authAndAdminPlugin(): Plugin {
         }
       });
 
+      // /api/admin/providers (CRUD + fetch models)
+      server.middlewares.use('/api/admin/providers', (req: any, res: any) => {
+        const actor = requireAdmin(req, res);
+        if (!actor) return;
+        res.setHeader('Content-Type', 'application/json');
+        try {
+          if (req.method === 'GET') {
+            return res.end(JSON.stringify({ success: true, providers: AdminService.getProviders(actor) }));
+          }
+          if (req.method === 'POST') {
+            const provider = AdminService.saveProvider(actor, req.body || {});
+            return res.end(JSON.stringify({ success: true, provider }));
+          }
+          if (req.method === 'DELETE') {
+            const id = new URL(req.url, 'http://localhost').searchParams.get('id');
+            if (!id) throw new Error('Provider ID is required');
+            AdminService.deleteProvider(actor, id);
+            return res.end(JSON.stringify({ success: true }));
+          }
+        } catch (err: any) {
+          res.statusCode = 400;
+          return res.end(JSON.stringify({ success: false, error: err.message }));
+        }
+      });
+
+      // POST /api/admin/providers/fetch-models — discover models from a provider endpoint
+      server.middlewares.use('/api/admin/providers/fetch-models', async (req: any, res: any) => {
+        const actor = requireAdmin(req, res);
+        if (!actor) return;
+        res.setHeader('Content-Type', 'application/json');
+        try {
+          const { id } = req.body || {};
+          if (!id) throw new Error('Provider ID is required');
+          const provider = AdminService.getProviderWithKey(id);
+          if (!provider) throw new Error('Provider not found');
+          const models = await AdminService.fetchProviderModels(provider);
+          const merged = [...new Set([...(provider.discoveredModels || []), ...models])];
+          AdminService.updateProviderModels(actor, id, merged, new Date().toISOString());
+          return res.end(JSON.stringify({ success: true, models: merged, newModels: models }));
+        } catch (err: any) {
+          res.statusCode = 400;
+          return res.end(JSON.stringify({ success: false, error: err.message }));
+        }
+      });
+
       // GET /api/admin/analytics
       server.middlewares.use('/api/admin/analytics', (req: any, res: any) => {
         if (req.method !== 'GET') return res.end();

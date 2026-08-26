@@ -111,6 +111,8 @@ export interface AgentRunOptions {
   maxSteps?: number;
   signal?: AbortSignal;
   mcpServers?: import('./mcp').MCPServerConfig[];
+  /** Cave Man mode: minimize token consumption (terse outputs). */
+  caveman?: boolean;
 
   // ── original callbacks (kept for internal plumbing) ───────────────────────
   onPhase?: (phase: AgentPhase) => void;

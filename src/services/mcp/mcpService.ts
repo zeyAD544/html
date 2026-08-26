@@ -110,7 +110,9 @@ class ZeroScriptBridgeManager {
         this.connectPromise = null;
         this.lastStatus = null;
         this._failAll('Bridge connection closed');
-        // Schedule a quiet reconnect so status listeners can be notified.
+        // Notify listeners that the bridge is down so the UI can update immediately.
+        this._notifyListeners({ type: 'disconnected' });
+        // Schedule a quiet reconnect so status listeners can be notified when back.
         this.reconnectTimer = setTimeout(() => this._silentReconnect(), 3000);
       };
     });

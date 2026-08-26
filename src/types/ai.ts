@@ -22,6 +22,8 @@ export interface AIProviderConfig {
   id: AIProviderId;
   name: string;
   apiKey: string;
+  /** Ordered list of tokens for automatic fallback. First = primary. */
+  apiTokens?: string[];
   baseUrl: string;
   enabled: boolean;
   selectedModel: string;

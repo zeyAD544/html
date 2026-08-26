@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import type { UserProfile, AuthSession } from '../src/types/auth.ts';
-import type { ManagedModel, PlatformSettings, AuditLogEntry, ModerationRecord } from '../src/types/admin.ts';
+import type { ManagedModel, ManagedProvider, PlatformSettings, AuditLogEntry, ModerationRecord } from '../src/types/admin.ts';
 
 export interface UserRecord extends UserProfile {
   passwordHash: string;
@@ -17,6 +17,7 @@ export interface DbSchema {
   users: UserRecord[];
   sessions: AuthSession[];
   models: StoredModelRecord[];
+  providers: ManagedProvider[];
   settings: PlatformSettings;
   auditLogs: AuditLogEntry[];
   moderationHistory: ModerationRecord[];
@@ -188,6 +189,7 @@ class Database {
       users: [superAdmin],
       sessions: [],
       models: DEFAULT_MODELS,
+      providers: [],
       settings: DEFAULT_SETTINGS,
       auditLogs: [
         {
@@ -233,6 +235,7 @@ class Database {
   public get users() { return this.data.users; }
   public get sessions() { return this.data.sessions; }
   public get models() { return this.data.models; }
+  public get providers() { return this.data.providers; }
   public get settings() { return this.data.settings; }
   public get auditLogs() { return this.data.auditLogs; }
   public get moderationHistory() { return this.data.moderationHistory; }

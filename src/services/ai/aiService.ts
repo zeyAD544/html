@@ -11,6 +11,13 @@ import { streamGemini, testGeminiConnection } from './geminiProvider';
 import { streamAnthropic, testAnthropicConnection } from './anthropicProvider';
 import { streamOllama, testOllamaConnection } from './ollamaProvider';
 import { humanizeProviderError } from './providerErrors';
+import { FreeModelService, estimateTokens } from './freeModelService';
+import { CAVEMAN_SYSTEM_PROMPT, CAVEMAN_AGENT_SUFFIX, cavemanTrimMessages } from './cavemanMode';
+
+export interface StreamOptions {
+  /** Cave Man mode: minimize token consumption (terse prompt, trimmed history). */
+  caveman?: boolean;
+}
 
 export const AVAILABLE_MODELS: AIModelOption[] = [
   // OpenAI
@@ -36,11 +43,6 @@ export const AVAILABLE_MODELS: AIModelOption[] = [
   // Groq
   { id: 'llama-3.3-70b-versatile', name: 'Llama 3.3 70B (Groq)', provider: 'groq', description: 'Sub-second inference speed', recommended: true },
   { id: 'mixtral-8x7b-32768', name: 'Mixtral 8x7B (Groq)', provider: 'groq', description: 'High throughput MoE' },
-  
-  // Ollama Local
-  { id: 'llama3', name: 'Llama 3 (Local)', provider: 'ollama', description: 'Meta Llama 3 on localhost' },
-  { id: 'qwen2.5-coder', name: 'Qwen 2.5 Coder (Local)', provider: 'ollama', description: 'Top tier open coding model' },
-  { id: 'deepseek-coder', name: 'DeepSeek Coder (Local)', provider: 'ollama', description: 'Code-specialized local LLM' },
   
   // OpenRouter
   { id: 'stealth/ox-alpha', name: 'Stealth Ox Alpha (OpenRouter)', provider: 'openrouter', description: 'Stealth AI model via OpenRouter', recommended: true },
@@ -82,7 +84,8 @@ Guidelines:
     fileStructure?: string,
     mcpPrompt?: string,
     callbacks: AIStreamCallbacks = { onChunk: () => {}, onDone: () => {}, onError: () => {} },
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    opts?: StreamOptions
   ): Promise<void> {
     const config = providers[providerId];
     if (!config) {
@@ -90,8 +93,17 @@ Guidelines:
       return;
     }
 
+    // Cave Man mode: minimal prompt + only the most recent, truncated history.
+    if (opts?.caveman) {
+      const trimmed = cavemanTrimMessages(messages);
+      const systemPrompt = activeFileName
+        ? `${CAVEMAN_SYSTEM_PROMPT}\nActive file: ${activeFileName}`
+        : CAVEMAN_SYSTEM_PROMPT;
+      return this.streamWithSystemPrompt(providerId, config, trimmed, systemPrompt, callbacks, signal, opts);
+    }
+
     const systemPrompt = this.getDefaultSystemPrompt(activeFileName, fileStructure, mcpPrompt);
-    return this.streamWithSystemPrompt(providerId, config, messages, systemPrompt, callbacks, signal);
+    return this.streamWithSystemPrompt(providerId, config, messages, systemPrompt, callbacks, signal, opts);
   },
 
   // Low-level dispatch used by chat AND the autonomous agent (custom system prompt).
@@ -101,36 +113,86 @@ Guidelines:
     messages: ChatMessage[],
     systemPrompt: string,
     callbacks: AIStreamCallbacks,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    opts?: StreamOptions
   ): Promise<void> {
     if (!config) {
       throw new Error(`Provider ${providerId} not configured.`);
     }
 
+    // Cave Man mode for the agent: keep tool instructions, add brevity rule.
+    if (opts?.caveman) {
+      systemPrompt = systemPrompt + CAVEMAN_AGENT_SUFFIX;
+    }
+
     const hadImages = messages.some(m => (m.attachments?.length || 0) > 0);
+
+    // Free-model support + usage gate — run in PARALLEL to save ~200-400ms.
+    // The override resolves platform keys; the gate blocks if quota is hit.
+    let effectiveConfig = config;
+    const [override, gate] = await Promise.all([
+      (async () => {
+        try {
+          return await FreeModelService.resolveOverride(providerId, config);
+        } catch { return null; }
+      })(),
+      FreeModelService.checkGate(),
+    ]);
+    if (override) {
+      effectiveConfig = override.config;
+    }
+    if (gate.limitReached && gate.message) {
+      throw new Error(gate.message);
+    }
+
+    let completionText = '';
+    // Usage accounting: prefer real token counts reported by the provider;
+    // fall back to a character-based estimate. Recorded for EVERY request
+    // (own key or platform key) so quotas reflect total consumption.
+    const usage = { inputTokens: 0, outputTokens: 0, requests: 0 };
     const wrappedCallbacks: AIStreamCallbacks = {
       ...callbacks,
-      onError: (err) => callbacks.onError(humanizeProviderError(err, { hadImages, modelName: config.selectedModel }))
+      onUsage: (u) => {
+        usage.inputTokens += u.inputTokens || 0;
+        usage.outputTokens += u.outputTokens || 0;
+        usage.requests += 1;
+        callbacks.onUsage?.(u);
+      },
+      onChunk: (chunk) => {
+        completionText += chunk;
+        callbacks.onChunk(chunk);
+      },
+      onDone: (text) => {
+        // Use real token counts when available (most providers report them);
+        // fall back to a fast char-based estimate only when needed.
+        const realTokens = usage.inputTokens + usage.outputTokens;
+        const tokens = realTokens > 0
+          ? realTokens
+          : estimateTokens(systemPrompt, text || completionText);
+        FreeModelService.recordUsage(tokens).catch(() => {});
+        callbacks.onDone(text);
+      },
+      onError: (err) => callbacks.onError(humanizeProviderError(err, { hadImages, modelName: effectiveConfig.selectedModel }))
     };
 
     try {
       switch (providerId) {
         case 'gemini':
-          return await streamGemini(config, messages, systemPrompt, wrappedCallbacks, signal);
+          return await streamGemini(effectiveConfig, messages, systemPrompt, wrappedCallbacks, signal);
         case 'anthropic':
-          return await streamAnthropic(config, messages, systemPrompt, wrappedCallbacks, signal);
+          return await streamAnthropic(effectiveConfig, messages, systemPrompt, wrappedCallbacks, signal);
         case 'ollama':
-          return await streamOllama(config, messages, systemPrompt, wrappedCallbacks, signal);
+          return await streamOllama(effectiveConfig, messages, systemPrompt, wrappedCallbacks, signal);
         case 'openai':
         case 'deepseek':
         case 'groq':
         case 'openrouter':
         case 'custom':
         default:
-          return await streamOpenAiCompatible(config, messages, systemPrompt, wrappedCallbacks, signal);
+          return await streamOpenAiCompatible(effectiveConfig, messages, systemPrompt, wrappedCallbacks, signal);
       }
     } catch (err) {
-      throw humanizeProviderError(err, { hadImages, modelName: config.selectedModel });
+      throw humanizeProviderError(err, { hadImages, modelName: effectiveConfig.selectedModel });
     }
   },
 
