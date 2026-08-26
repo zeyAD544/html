@@ -672,11 +672,14 @@ export const McpService = {
 
     if (allTools.length === 0) return '';
 
+<<<<<<< HEAD
     // Check if any Roblox Studio server is connected
     const hasRoblox = enabledServers.some(s =>
       s.id === 'roblox-mcp' || s.id === 'zeroscript-bridge' || s.preset === 'roblox'
     );
 
+=======
+>>>>>>> 1c1b5cce86c23c348ba4ac9db74ef86d235e944e
     let prompt = `\n\n### Model Context Protocol (MCP) Active Tools:\nYou have permission to interact with external systems and environments via connected MCP Servers (such as Roblox Studio MCP).
 When you need to use an MCP tool, output a specialized JSON tool call block formatted as:
 \`\`\`mcp_tool_call
@@ -692,6 +695,7 @@ Available Tools:`;
       prompt += `\n- **${tool.name}** (Server: ${tool.serverName}): ${tool.description}\n  Parameters: ${JSON.stringify(tool.inputSchema?.properties || {})}`;
     }
 
+<<<<<<< HEAD
     // Roblox-specific guidance when Studio is connected
     if (hasRoblox) {
       prompt += `
@@ -710,6 +714,8 @@ When writing Roblox/Luau code:
 - Use pcall for anything that can fail (DataStore, HTTP, findFirstChild chains)`;
     }
 
+=======
+>>>>>>> 1c1b5cce86c23c348ba4ac9db74ef86d235e944e
     return prompt;
   }
 };

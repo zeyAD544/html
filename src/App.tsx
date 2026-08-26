@@ -255,7 +255,10 @@ const AppContent: React.FC = () => {
                 onOpenSettings={() => setIsSettingsOpen(true)}
                 caveman={caveman}
                 reopenSession={reopen?.panel === 'chat' ? reopen : null}
+<<<<<<< HEAD
                 mcpServers={mcpServers}
+=======
+>>>>>>> 1c1b5cce86c23c348ba4ac9db74ef86d235e944e
               />
             </div>
 

@@ -3,10 +3,15 @@ import { Send as SendIcon, LoaderCircle, User, Sparkles, Copy, Check, RefreshCw,
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 import { AIProviderConfig, AIProviderId, ChatAttachment, ChatMessage } from '../../types/ai';
+<<<<<<< HEAD
 import { MCPServerConfig } from '../../types/mcp';
 import { attachmentsFromFiles } from '../../services/media/mediaService';
 import { AiService, AVAILABLE_MODELS } from '../../services/ai/aiService';
 import { McpService } from '../../services/mcp/mcpService';
+=======
+import { attachmentsFromFiles } from '../../services/media/mediaService';
+import { AiService, AVAILABLE_MODELS } from '../../services/ai/aiService';
+>>>>>>> 1c1b5cce86c23c348ba4ac9db74ef86d235e944e
 import { usePlatform } from '../../context/PlatformContext';
 import { useAuth } from '../../context/AuthContext';
 import { FirebaseHistoryService, HistorySession } from '../../services/firebaseHistoryService';
@@ -22,7 +27,10 @@ interface ChatPanelProps {
   onOpenSettings: () => void;
   caveman?: boolean;
   reopenSession?: { session: HistorySession<ChatEntry[]>; nonce: number } | null;
+<<<<<<< HEAD
   mcpServers?: MCPServerConfig[];
+=======
+>>>>>>> 1c1b5cce86c23c348ba4ac9db74ef86d235e944e
 }
 
 interface ChatEntry {
@@ -93,7 +101,10 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
   onOpenSettings,
   caveman = false,
   reopenSession,
+<<<<<<< HEAD
   mcpServers = [],
+=======
+>>>>>>> 1c1b5cce86c23c348ba4ac9db74ef86d235e944e
 }) => {
   const [entries, setEntries] = useState<ChatEntry[]>([]);
   const [input, setInput] = useState('');
@@ -212,8 +223,12 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
     setIsStreaming(true);
 
     try {
+<<<<<<< HEAD
       const mcpPrompt = McpService.compileMcpPrompt(mcpServers);
       await AiService.streamChat(selectedProvider, providers, history, undefined, undefined, mcpPrompt, {
+=======
+      await AiService.streamChat(selectedProvider, providers, history, undefined, undefined, undefined, {
+>>>>>>> 1c1b5cce86c23c348ba4ac9db74ef86d235e944e
         onChunk: (chunk) => {
           setEntries(prev => prev.map(e =>
             e.id === assistantEntry.id ? { ...e, content: e.content + chunk } : e
@@ -239,7 +254,11 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
     } finally {
       streamingRef.current = null;
     }
+<<<<<<< HEAD
   }, [input, isStreaming, entries, providers, selectedProvider, thinkBigger, tone, caveman, mcpServers]);
+=======
+  }, [input, isStreaming, entries, providers, selectedProvider, thinkBigger, tone, caveman]);
+>>>>>>> 1c1b5cce86c23c348ba4ac9db74ef86d235e944e
 
   const handleCopy = async (entry: ChatEntry) => {
     try {

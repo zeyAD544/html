@@ -239,6 +239,7 @@ export function authAndAdminPlugin(): Plugin {
         res.setHeader('Content-Type', 'application/json');
         res.end(JSON.stringify({ success: true, logs: AdminService.getAuditLogs() }));
       });
+<<<<<<< HEAD
 
       // ─── Roblox Studio Proxy ──────────────────────────────────────────────
       // POST /api/studio/exec — Execute a tool on a connected Studio instance
@@ -340,6 +341,8 @@ export function authAndAdminPlugin(): Plugin {
         res.setHeader('Content-Type', 'application/json');
         res.end(JSON.stringify({ runningServers: [] }));
       });
+=======
+>>>>>>> 1c1b5cce86c23c348ba4ac9db74ef86d235e944e
     }
   };
 }
